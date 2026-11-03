@@ -1914,6 +1914,8 @@
                 let url;
                 let units;
                 let decimals;
+                let legendDecimals;
+                let format;
                 cmaqRefs.forEach(elem => {
                     let option = elem.placeholder;
                     let value = elem.selectedItems[0]?.value;
@@ -1928,41 +1930,53 @@
                         url = "https://enviroatlas.epa.gov/arcgis/rest/services/Rasters/CMAQ_TOTDEP_N_3_Year_Averages_2005_to_2019/ImageServer";
                         units = "kg/ha/year";
                         decimals = 2;
+                        legendDecimals = 3;
+                        format = "lerc";
                         break
                     case "TOTDEP_S":
                         url = "https://enviroatlas.epa.gov/arcgis/rest/services/Rasters/CMAQ_TOTDEP_S_3_Year_Averages_2005_to_2019/ImageServer";
                         units = "kg/ha/year";
                         decimals = 2;
+                        legendDecimals = 3;
+                        format = "lerc";
                         break
                     case "O3":
                         url = "https://enviroatlas.epa.gov/arcgis/rest/services/Rasters/CMAQ_Ozone_3_Year_Averages_2005_to_2019/ImageServer";
                         units = "ppm";
                         decimals = 3
+                        legendDecimals = 3;
+                        format = "jpgpng";
                         break
                     case "PM10":
                         url = "https://enviroatlas.epa.gov/arcgis/rest/services/Rasters/CMAQ_PM10_3_Year_Averages_2005_to_2019/ImageServer";
                         units = "µg/m3";
                         decimals = 2;
+                        legendDecimals = 2;
+                        format = "lerc";
                         break
                     case "PM25":
                         url = "https://enviroatlas.epa.gov/arcgis/rest/services/Rasters/CMAQ_PM25_3_Year_Averages_2005_to_2019/ImageServer";
                         units = "µg/m3";
                         decimals = 2;
+                        legendDecimals = 2;
+                        format = "lerc";
                         break
                     case "SO2":
                         url = "https://enviroatlas.epa.gov/arcgis/rest/services/Rasters/CMAQ_SO2_3_Year_Averages_2005_to_2019/ImageServer";
                         units = "ppbv";
                         decimals = 2;
+                        legendDecimals = 2;
+                        format = "lerc";
                         break
                 }
-                let selectedTitle = "3-Year Average " + selections['Variable'].label + " (" + units + ") for " + selections['Season'].label + ", " + selections['Period'].label + " for " + domain;
+                let selectedTitle = "3-Year Average " + selections['Variable'].label + " (" + units + ") for " + selections['Season'].label + ", " + selections['Period'].label;
                 let drawCheck = isLayerTitleInMap(selectedTitle, view);
                 if (drawCheck) {
                     addAlertMessage('', 'This layer is already in the map: ' + selectedTitle, 'warning', 'Layer is already in the map');
                 } else {
                     const layer = new ImageryLayer({
                         url,
-                        format: "lerc",
+                        format: format,
                         title: selectedTitle,
                         popupTemplate: {
                             fieldInfos: [
@@ -2069,10 +2083,10 @@
                         gamma: 1
                     })
 
-                    //TODO: round the stats for SO2, PM25, PM10 to 2 decimals
+                    // Round the stats for SO2, PM25, PM10 to 2 decimals
                     stretchRenderer.customStatistics = [{
-                        min: minmax[0],
-                        max: minmax[1]
+                        min: minmax[0].toFixed(legendDecimals),
+                        max: minmax[1].toFixed(legendDecimals)
                     }];
                     layer.renderer = stretchRenderer;
                     layer.rasterFunction = "None";
