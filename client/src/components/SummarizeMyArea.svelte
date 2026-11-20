@@ -310,8 +310,6 @@
 
         if (sumUnit == "Draw a Polygon" || sumUnit == "Draw Area Around Point" || sumUnit == "Draw Area Around Line") {
             _initSketchTool();
-            //zoom in to same level of huc12/8 visibility
-            view.goTo({zoom: 7});
             const zoomHandle = reactiveUtils.watch(
                 () => [view.stationary, view.zoom],
                 ([stationary, zoom]) => {
