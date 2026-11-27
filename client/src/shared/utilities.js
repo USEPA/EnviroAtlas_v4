@@ -12,12 +12,6 @@ import AlgorithmicColorRamp from "@arcgis/core/rest/support/AlgorithmicColorRamp
 
 export let view;
 
-/**
- * 
- * @param {*} name 
- * @param {*} parameters 
- * @returns 
- */
 export function logToGa(name, parameters = {}) {
     if (!window.gtag) return;
 
@@ -155,13 +149,56 @@ export function addLayer(lObj, view, index) {
                         "rgba(102, 25, 138, 1)"
                     ],
                     TOTDEP_N: [
-                        "rgba(254, 229, 217, 1)", 
-                        "rgba(252, 174, 145, 1)", 
-                        "rgba(251, 106, 74, 1)", 
-                        "rgba(222, 45, 38, 1)", 
+                        "rgba(254, 229, 217, 1)",
+                        "rgba(252, 174, 145, 1)",
+                        "rgba(251, 106, 74, 1)",
+                        "rgba(222, 45, 38, 1)",
                         "rgba(165, 15, 21, 1)"
                     ],
-                    //TODO: add other cmaq variable ramps
+                    TOTDEP_S: [
+                        "rgba(255, 215, 190, 1)",
+                        "rgba(204, 163, 145, 1)",
+                        "rgba(153, 111, 99, 1)",
+                        "rgba(109, 80, 72, 1)",
+                        "rgba(64, 49, 45, 1)"
+                    ],
+                    O3: [
+                        "rgba(247, 251, 255, 1)",
+                        "rgba(222, 235, 247, 1)",
+                        "rgba(198, 219, 239, 1)",
+                        "rgba(158, 202, 225, 1)",
+                        "rgba(107, 174, 214, 1)",
+                        "rgba(66, 146, 198, 1)",
+                        "rgba(33, 113, 181, 1)",
+                        "rgba(8, 69, 148, 1)"
+                    ],
+                    SO2: [
+                        "rgba(255, 255, 204, 1)",
+                        "rgba(217, 240, 163, 1)",
+                        "rgba(173, 221, 142, 1)",
+                        "rgba(120, 198, 121, 1)",
+                        "rgba(65, 171, 93, 1)",
+                        "rgba(35, 132, 67, 1)",
+                        "rgba(0, 90, 50, 1)"
+                    ],
+                    PM25: [
+                        "rgba(241, 238, 246, 1)",
+                        "rgba(212, 185, 218, 1)",
+                        "rgba(201, 148, 199, 1)",
+                        "rgba(223, 101, 176, 1)",
+                        "rgba(231, 41, 138, 1)",
+                        "rgba(206, 18, 86, 1)",
+                        "rgba(145, 0, 63, 1)"
+                    ],
+                    PM10: [
+                        "rgba(242, 240, 247, 1)",
+                        "rgba(218, 218, 235, 1)",
+                        "rgba(188, 189, 220, 1)",
+                        "rgba(158, 154, 200, 1)",
+                        "rgba(128, 125, 186, 1)",
+                        "rgba(106, 81, 163, 1)",
+                        "rgba(74, 20, 134, 1)"
+                    ]
                 };
                 const palette = palettes[paletteName];
                 const colorRamp = createMultipartColorRamp(palette);
@@ -264,7 +301,7 @@ export function findLayersByTitle(view, title) {
  * @param {string} lyrName 
  * @param {object} view 
  */
-export function removeLayer(lyrName, view) {
+export function removeLayer(lyrName, view, isUncheckNeeded = false) {
     const foundLyr = view.map.allLayers.filter(function(layer) {
         return layer.title === lyrName;
     });
@@ -274,8 +311,27 @@ export function removeLayer(lyrName, view) {
             view.map.remove(lyr);
         });
     }
+    if (isUncheckNeeded) {
+        document.querySelector(`calcite-checkbox[name="${lyrName}"]`)?.removeAttribute("checked");
+    }
 };
-
+ 
+export function removeAllLayers(view) {
+    console.log(view.view.layerViews)
+    let layerViews = view.view.layerViews.items;
+    for (const i in layerViews) {
+        let layerName = layerViews[i].layer.title;
+        console.log(layerName)
+        if (layerName.includes("Summarize My Area Indicator")) {
+            //TODO: uncheck all the checkboxes in a certain panel?
+        } else {
+            removeLayer(layerName, view, true)
+        }
+    }
+    //document.querySelector(`calcite-checkbox[name="${x.layer.title}"]`).removeAttribute("checked");
+    //view.map.removeAll();
+}
+ 
 export function addMapService(lObj, view) {
     const url = lObj.url;
     // feature server URL
@@ -386,11 +442,23 @@ async function getRastMinMax(imageUrl) {
 
 //TODO: options object?
 export async function addImageryLayer(lObj, view, rfRule, index, strRenderer) {
+    console.log(lObj)
     let iLyr = new ImageryLayer({
         url: lObj.url,
         format: "lerc", // for possible client side rendering or pixelfilter
         popupEnabled: true,
-    }); 
+    });
+ 
+    if (lObj.lyrNum && Number.isInteger(lObj.lyrNum)) {
+        let mosaicRule = new MosaicRule({
+            "ascending":true,
+            "lockRasterIds":[lObj.lyrNum],
+            "method":"lock-raster",
+            "operation":"first",
+        });
+        iLyr.mosaicRule = mosaicRule;
+    }
+ 
     if (lObj.name) {
         iLyr.title = lObj.name
         if (!lObj.popup) {
@@ -409,7 +477,6 @@ export async function addImageryLayer(lObj, view, rfRule, index, strRenderer) {
         strRenderer.customStatistics = [minmax];
         iLyr.renderer = strRenderer;
         iLyr.rasterFunction = "None";
-        
     }
     view.map.add(iLyr, index);
     view.whenLayerView(iLyr).then((layerView) => {
@@ -450,16 +517,19 @@ export function setupErrorHandling(errorObj) {
 export function buildFSPopupTemp(lObj) {
     let pTemplate;
     // Add popup title data to the front of fieldInfos array
-    let popupTitle = lObj.popup.title?.split(":");
-    popupTitle[1] = popupTitle[1]?.replace('{', '').replace('}', '').trim();
-    lObj.popup.fieldInfos.unshift({
-        fieldName: popupTitle[1],
-        label: popupTitle[0],
-        visible: true
-    });
-
-    // Instantiate popup template 
+    if (lObj.popup.title) {
+        let popupTitle = lObj.popup.title?.split(":");
+        popupTitle[1] = popupTitle[1]?.replace('{', '').replace('}', '').trim();
+        lObj.popup.fieldInfos.unshift({
+            fieldName: popupTitle[1],
+            label: popupTitle[0],
+            visible: true
+        });
+    }
+    // Instantiate popup template
     if (lObj.popup.fieldInfos != null) {
+ 
+        //TODO: add if else for when lObj.popup.content
         pTemplate = new PopupTemplate({
             //title: lObj.name,
             overwriteActions: true,
@@ -532,8 +602,8 @@ export function isStringNotEmpty(str) {
 }
 
 /**
- * Open the information modal. 
- * @param {string} key - which model to open.
+ * Open the information modal.
+ * @param {string} key - which modal to open.
  */
 export function openInfo(key) {
     document.querySelector(`[id=${key}-info]`)?.setAttribute("open", "")
