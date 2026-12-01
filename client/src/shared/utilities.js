@@ -97,7 +97,6 @@ export function addLayer(lObj, view, index) {
             return 
         }
     }
-    console.log(lObj);
     if (isFeatureService(lObj.url)) {
         addFeatureLayer(lObj, view)
     }
@@ -274,21 +273,21 @@ export function removeLayer(lyrName, view, isUncheckNeeded = false) {
     }
 };
  
-export function removeAllLayers(view) {
-    console.log(view.view.layerViews)
-    let layerViews = view.view.layerViews.items;
-    for (const i in layerViews) {
-        let layerName = layerViews[i].layer.title;
-        console.log(layerName)
-        if (layerName?.includes("Summarize My Area Indicator")) {
-            //TODO: uncheck all the checkboxes in a certain panel?
-        } else {
-            removeLayer(layerName, view, true)
-        }
-    }
-    //document.querySelector(`calcite-checkbox[name="${x.layer.title}"]`).removeAttribute("checked");
-    //view.map.removeAll();
-}
+// export function removeAllLayers(view) {
+//     console.log(view.view.layerViews)
+//     let layerViews = view.view.layerViews.items;
+//     for (const i in layerViews) {
+//         let layerName = layerViews[i].layer.title;
+//         console.log(layerName)
+//         if (layerName?.includes("Summarize My Area Indicator")) {
+//             //TODO: uncheck all the checkboxes in a certain panel?
+//         } else {
+//             removeLayer(layerName, view, true)
+//         }
+//     }
+//     //document.querySelector(`calcite-checkbox[name="${x.layer.title}"]`).removeAttribute("checked");
+//     //view.map.removeAll();
+// }
  
 export function addMapService(lObj, view) {
     const url = lObj.url;
@@ -400,22 +399,11 @@ async function getRastMinMax(imageUrl) {
 
 //TODO: options object?
 export async function addImageryLayer(lObj, view, rfRule, index, strRenderer) {
-    console.log(lObj)
     let iLyr = new ImageryLayer({
         url: lObj.url,
         format: "lerc", // for possible client side rendering or pixelfilter
         popupEnabled: true,
     });
- 
-    if (lObj.lyrNum && Number.isInteger(lObj.lyrNum)) {
-        let mosaicRule = new MosaicRule({
-            "ascending":true,
-            "lockRasterIds":[lObj.lyrNum],
-            "method":"lock-raster",
-            "operation":"first",
-        });
-        iLyr.mosaicRule = mosaicRule;
-    }
  
     if (lObj.name) {
         iLyr.title = lObj.name
@@ -453,7 +441,6 @@ export async function loadCMAQ(selections, view) {
     let decimals;
     let legendDecimals;
     let format;
-    console.log(selections)
     let variableSelect = selections['Variable'].d;
     switch (variableSelect) {
         case "TOTDEP_N":
@@ -528,7 +515,6 @@ export async function loadCMAQ(selections, view) {
         })
         const minmax = await layer.queryObjectIds(idQuery).then((imageLyr) => {
             let imageId = imageLyr[0]
-            console.log(imageId)
             let infoUrl = url + `/${imageId}/info?f=json`
             return fetchData(infoUrl)
         }).then(sliceInfo => {

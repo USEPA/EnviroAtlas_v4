@@ -44,7 +44,7 @@
   import SummarizeMyAreaResults from "src/components/SummarizeMyAreaResults.svelte";
   import Info from "src/components/Info.svelte";
   import Alert from '../components/Alert.svelte';
-  import { removeAllLayers } from "src/shared/utilities";
+  //import { removeAllLayers } from "src/shared/utilities";
 
   let view;
   let bmgContainer;
@@ -68,7 +68,7 @@
   let activeTool = null;
   let lat;
   let long;
-  let layerListEmpty = true;
+  //let layerListEmpty = true;
 
   $: {
     if (view && !map) {
@@ -135,7 +135,7 @@
   }
 
   function listItemCreatedFunction(e) {
-    layerListEmpty = false;
+    //layerListEmpty = false;
     const item = e.item;
     // TODO: make layer NOT disabled if it isn't visibleAtCurrentScale
     // This is so the features can be clicked for popup, even if tile layer is visibleAtCurrentScale
@@ -363,10 +363,10 @@
   }
 
   // TODO: Need to handle unchecking of layers in data catalog and SMAT.
-  function handleRemoveAllLayers() {
-    removeAllLayers(view);
-    layerListEmpty = true;
-  }
+  // function handleRemoveAllLayers() {
+  //   removeAllLayers(view);
+  //   layerListEmpty = true;
+  // }
 </script>
 
 <calcite-shell>
@@ -519,14 +519,14 @@
     hidden
     bind:this={layersPanel}
   >
-    <calcite-action 
+    <!-- <calcite-action 
       disabled={layerListEmpty}
       slot="header-actions-end" 
       icon="reset"
       text="Remove All Layers"
       text-enabled
       on:click={handleRemoveAllLayers}
-    ></calcite-action>
+    ></calcite-action> -->
     <arcgis-layer-list
       dragEnabled
       visibility-appearance="checkbox"
