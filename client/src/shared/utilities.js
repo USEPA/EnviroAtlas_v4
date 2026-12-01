@@ -8,7 +8,10 @@ import RasterFunction from "@arcgis/core/layers/support/RasterFunction";
 import RasterStretchRenderer from "@arcgis/core/renderers/RasterStretchRenderer.js";
 import MultipartColorRamp from "@arcgis/core/rest/support/MultipartColorRamp";
 import AlgorithmicColorRamp from "@arcgis/core/rest/support/AlgorithmicColorRamp";
+import MosaicRule from "@arcgis/core/layers/support/MosaicRule";
+import Query from "@arcgis/core/rest/support/Query";
 
+import { addAlertMessage } from 'src/shared/addLayers.ts';
 
 export let view;
 
@@ -106,6 +109,10 @@ export function addLayer(lObj, view, index) {
     }
     if (isImageService(lObj.url)) {
         if (lObj.renderer) {
+            if (lObj.renderer.includes("cmaq")) {
+                const selections = JSON.parse(lObj.renderer.slice(lObj.renderer.indexOf(",") + 1));
+                return loadCMAQ(selections, view)
+            }
             if (lObj.renderer.includes("raster-stretch")) {
                 let paletteName = lObj.renderer.split(", ")[1];
                 const palettes = {
@@ -147,57 +154,6 @@ export function addLayer(lObj, view, index) {
                         "rgba(238, 216, 234,1)",
                         "rgba(175, 21, 137,1)",
                         "rgba(102, 25, 138, 1)"
-                    ],
-                    TOTDEP_N: [
-                        "rgba(254, 229, 217, 1)",
-                        "rgba(252, 174, 145, 1)",
-                        "rgba(251, 106, 74, 1)",
-                        "rgba(222, 45, 38, 1)",
-                        "rgba(165, 15, 21, 1)"
-                    ],
-                    TOTDEP_S: [
-                        "rgba(255, 215, 190, 1)",
-                        "rgba(204, 163, 145, 1)",
-                        "rgba(153, 111, 99, 1)",
-                        "rgba(109, 80, 72, 1)",
-                        "rgba(64, 49, 45, 1)"
-                    ],
-                    O3: [
-                        "rgba(247, 251, 255, 1)",
-                        "rgba(222, 235, 247, 1)",
-                        "rgba(198, 219, 239, 1)",
-                        "rgba(158, 202, 225, 1)",
-                        "rgba(107, 174, 214, 1)",
-                        "rgba(66, 146, 198, 1)",
-                        "rgba(33, 113, 181, 1)",
-                        "rgba(8, 69, 148, 1)"
-                    ],
-                    SO2: [
-                        "rgba(255, 255, 204, 1)",
-                        "rgba(217, 240, 163, 1)",
-                        "rgba(173, 221, 142, 1)",
-                        "rgba(120, 198, 121, 1)",
-                        "rgba(65, 171, 93, 1)",
-                        "rgba(35, 132, 67, 1)",
-                        "rgba(0, 90, 50, 1)"
-                    ],
-                    PM25: [
-                        "rgba(241, 238, 246, 1)",
-                        "rgba(212, 185, 218, 1)",
-                        "rgba(201, 148, 199, 1)",
-                        "rgba(223, 101, 176, 1)",
-                        "rgba(231, 41, 138, 1)",
-                        "rgba(206, 18, 86, 1)",
-                        "rgba(145, 0, 63, 1)"
-                    ],
-                    PM10: [
-                        "rgba(242, 240, 247, 1)",
-                        "rgba(218, 218, 235, 1)",
-                        "rgba(188, 189, 220, 1)",
-                        "rgba(158, 154, 200, 1)",
-                        "rgba(128, 125, 186, 1)",
-                        "rgba(106, 81, 163, 1)",
-                        "rgba(74, 20, 134, 1)"
                     ]
                 };
                 const palette = palettes[paletteName];
@@ -219,6 +175,7 @@ export function addLayer(lObj, view, index) {
         }
     }
 };
+
 
 /** 
  * Boolean test for Feature service type
@@ -300,6 +257,7 @@ export function findLayersByTitle(view, title) {
  * Remove the layer(s) from map based on the title.
  * @param {string} lyrName 
  * @param {object} view 
+ * @param {boolean} isUncheckNeeded optional param to uncheck the layer from the data catalog  
  */
 export function removeLayer(lyrName, view, isUncheckNeeded = false) {
     const foundLyr = view.map.allLayers.filter(function(layer) {
@@ -322,7 +280,7 @@ export function removeAllLayers(view) {
     for (const i in layerViews) {
         let layerName = layerViews[i].layer.title;
         console.log(layerName)
-        if (layerName.includes("Summarize My Area Indicator")) {
+        if (layerName?.includes("Summarize My Area Indicator")) {
             //TODO: uncheck all the checkboxes in a certain panel?
         } else {
             removeLayer(layerName, view, true)
@@ -488,6 +446,191 @@ export async function addImageryLayer(lObj, view, rfRule, index, strRenderer) {
     })
     return iLyr
 };
+
+export async function loadCMAQ(selections, view) {
+    let url;
+    let units;
+    let decimals;
+    let legendDecimals;
+    let format;
+    console.log(selections)
+    let variableSelect = selections['Variable'].d;
+    switch (variableSelect) {
+        case "TOTDEP_N":
+            url = "https://enviroatlas.epa.gov/arcgis/rest/services/Rasters/CMAQ_TOTDEP_N_3_Year_Averages_2005_to_2019/ImageServer";
+            units = "kg/ha/year";
+            decimals = 2;
+            legendDecimals = 3;
+            format = "lerc";
+            break
+        case "TOTDEP_S":
+            url = "https://enviroatlas.epa.gov/arcgis/rest/services/Rasters/CMAQ_TOTDEP_S_3_Year_Averages_2005_to_2019/ImageServer";
+            units = "kg/ha/year";
+            decimals = 2;
+            legendDecimals = 3;
+            format = "lerc";
+            break
+        case "O3":
+            url = "https://enviroatlas.epa.gov/arcgis/rest/services/Rasters/CMAQ_Ozone_3_Year_Averages_2005_to_2019/ImageServer";
+            units = "ppm";
+            decimals = 3
+            legendDecimals = 3;
+            format = "jpgpng";
+            break
+        case "PM10":
+            url = "https://enviroatlas.epa.gov/arcgis/rest/services/Rasters/CMAQ_PM10_3_Year_Averages_2005_to_2019/ImageServer";
+            units = "µg/m3";
+            decimals = 2;
+            legendDecimals = 2;
+            format = "lerc";
+            break
+        case "PM25":
+            url = "https://enviroatlas.epa.gov/arcgis/rest/services/Rasters/CMAQ_PM25_3_Year_Averages_2005_to_2019/ImageServer";
+            units = "µg/m3";
+            decimals = 2;
+            legendDecimals = 2;
+            format = "lerc";
+            break
+        case "SO2":
+            url = "https://enviroatlas.epa.gov/arcgis/rest/services/Rasters/CMAQ_SO2_3_Year_Averages_2005_to_2019/ImageServer";
+            units = "ppbv";
+            decimals = 2;
+            legendDecimals = 2;
+            format = "lerc";
+            break
+    }
+    let selectedTitle = "3-Year Average " + selections['Variable'].label + " (" + units + ") for " + selections['Season'].label + ", " + selections['Period'].label;
+    let drawCheck = isLayerTitleInMap(selectedTitle, view);
+    if (drawCheck) {
+        addAlertMessage('', 'This layer is already in the map: ' + selectedTitle, 'warning', 'Layer is already in the map');
+    } else {
+        const layer = new ImageryLayer({
+            url,
+            format: format,
+            title: selectedTitle,
+            popupTemplate: {
+                fieldInfos: [
+                    {
+                        fieldName: "Raster.ServicePixelValue.Raw",
+                        format: {
+                            places: decimals,
+                            digitSeparator: true,
+                        },
+                    },
+                ],
+                content: `<b> ${selectedTitle} </b><br/> {Raster.ServicePixelValue.Raw} ${units}`
+            },
+        });
+    
+        //get stats on the image slice by finding OBJECTID of the single raster
+        const idQuery = new Query({
+            where: `Seasons=${selections['Season'].d} AND Year=${selections['Period'].d}`
+        })
+        const minmax = await layer.queryObjectIds(idQuery).then((imageLyr) => {
+            let imageId = imageLyr[0]
+            console.log(imageId)
+            let infoUrl = url + `/${imageId}/info?f=json`
+            return fetchData(infoUrl)
+        }).then(sliceInfo => {
+            let minmax = sliceInfo.statistics[0].slice(0,2)
+            return minmax
+        })
+
+        const imageId = await layer.queryObjectIds(idQuery).then((imageLyr) => {
+            let imageId = imageLyr[0]
+            return imageId
+        })
+
+        let mosaicRule = new MosaicRule({
+            "ascending":true,
+            "lockRasterIds":[imageId],
+            "method":"lock-raster",
+            "operation":"first",
+        });
+        layer.mosaicRule = mosaicRule;
+        //TODO: streamline this with utilities
+        let paletteName = selections['Variable'].d
+        const palettes = {
+            TOTDEP_N: [
+                "rgba(254, 229, 217, 1)", 
+                "rgba(252, 174, 145, 1)", 
+                "rgba(251, 106, 74, 1)", 
+                "rgba(222, 45, 38, 1)", 
+                "rgba(165, 15, 21, 1)"
+            ],
+            TOTDEP_S: [
+                "rgba(255, 215, 190, 1)",
+                "rgba(204, 163, 145, 1)",
+                "rgba(153, 111, 99, 1)",
+                "rgba(109, 80, 72, 1)",
+                "rgba(64, 49, 45, 1)"
+            ],
+            O3: [
+                "rgba(247, 251, 255, 1)", 
+                "rgba(222, 235, 247, 1)", 
+                "rgba(198, 219, 239, 1)", 
+                "rgba(158, 202, 225, 1)", 
+                "rgba(107, 174, 214, 1)", 
+                "rgba(66, 146, 198, 1)", 
+                "rgba(33, 113, 181, 1)", 
+                "rgba(8, 69, 148, 1)"
+            ],
+            SO2: [
+                "rgba(255, 255, 204, 1)",
+                "rgba(217, 240, 163, 1)",
+                "rgba(173, 221, 142, 1)",
+                "rgba(120, 198, 121, 1)",
+                "rgba(65, 171, 93, 1)",
+                "rgba(35, 132, 67, 1)",
+                "rgba(0, 90, 50, 1)"
+            ],
+            PM25: [
+                "rgba(241, 238, 246, 1)",
+                "rgba(212, 185, 218, 1)",
+                "rgba(201, 148, 199, 1)",
+                "rgba(223, 101, 176, 1)",
+                "rgba(231, 41, 138, 1)",
+                "rgba(206, 18, 86, 1)",
+                "rgba(145, 0, 63, 1)"
+            ],
+            PM10: [
+                "rgba(252, 251, 253, 1)", 
+                "rgba(188, 189, 220, 1)", 
+                "rgba(128, 125, 186, 1)", 
+                "rgba(105, 12, 194, 1)",
+                "rgba(86, 8, 168, 1)",
+                "rgba(67, 4, 141, 1)", 
+            ]
+
+        };
+        const palette = palettes[paletteName];
+        const colorRamp = createMultipartColorRamp(palette);
+        let stretchRenderer = new RasterStretchRenderer({
+            colorRamp, 
+            stretchType: "percent-clip", 
+            useGamma: true, 
+            gamma: 1
+        })
+
+        // Round the stats for SO2, PM25, PM10 to 2 decimals
+        stretchRenderer.customStatistics = [{
+            min: minmax[0].toFixed(legendDecimals),
+            max: minmax[1].toFixed(legendDecimals)
+        }];
+        layer.renderer = stretchRenderer;
+        layer.rasterFunction = "None";
+            
+        view.map.add(layer)
+        view.whenLayerView(layer).then((layerView) => {
+            const multidimInfo = layer.multidimensionalInfo;
+                layerView.highlightOptions = {
+                color: [0,0,0,0],
+                haloOpacity: 0, 
+                fillOpacity: 0
+            }
+        });
+    }
+}
 
 export function addTileLayer(lObj, view) {
     // Scale for block group vs huc12 layers
