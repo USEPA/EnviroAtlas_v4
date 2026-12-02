@@ -513,8 +513,9 @@ export async function loadCMAQ(selections, view) {
         const idQuery = new Query({
             where: `Seasons=${selections['Season'].d} AND Year=${selections['Period'].d}`
         })
+        let imageId;
         const minmax = await layer.queryObjectIds(idQuery).then((imageLyr) => {
-            let imageId = imageLyr[0]
+            imageId = imageLyr[0]
             let infoUrl = url + `/${imageId}/info?f=json`
             return fetchData(infoUrl)
         }).then(sliceInfo => {
@@ -522,19 +523,9 @@ export async function loadCMAQ(selections, view) {
             return minmax
         })
 
-        const imageId = await layer.queryObjectIds(idQuery).then((imageLyr) => {
-            let imageId = imageLyr[0]
-            return imageId
-        })
+        layer.definitionExpression = `Seasons=${selections['Season'].d} AND Year=${selections['Period'].d}`
 
-        let mosaicRule = new MosaicRule({
-            "ascending":true,
-            "lockRasterIds":[imageId],
-            "method":"lock-raster",
-            "operation":"first",
-        });
-        layer.mosaicRule = mosaicRule;
-        //TODO: streamline this with utilities
+
         let paletteName = selections['Variable'].d
         const palettes = {
             TOTDEP_N: [
