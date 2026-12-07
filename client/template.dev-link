@@ -1,4 +1,4 @@
-let monorepoRoot = 'C:/AaronEvans/Projects/EPA CAM/NGST NPM Publishing/ngst-js-library/packages';
+let monorepoRoot = 'C:/Users/aevans04/AaronEvans/Projects/EPA CAM/NGST NPM Publishing/ngst-js-library/packages';
 
 let config = {
     monorepoRoot,
