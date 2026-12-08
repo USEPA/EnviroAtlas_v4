@@ -447,14 +447,14 @@ export async function loadCMAQ(selections, view) {
             url = "https://enviroatlas.epa.gov/arcgis/rest/services/Rasters/CMAQ_TOTDEP_N_3_Year_Averages_2005_to_2019/ImageServer";
             units = "kg/ha/year";
             decimals = 2;
-            legendDecimals = 3;
+            legendDecimals = 2;
             format = "lerc";
             break
         case "TOTDEP_S":
             url = "https://enviroatlas.epa.gov/arcgis/rest/services/Rasters/CMAQ_TOTDEP_S_3_Year_Averages_2005_to_2019/ImageServer";
             units = "kg/ha/year";
             decimals = 2;
-            legendDecimals = 3;
+            legendDecimals = 2;
             format = "lerc";
             break
         case "O3":
@@ -524,7 +524,6 @@ export async function loadCMAQ(selections, view) {
         })
 
         layer.definitionExpression = `Seasons=${selections['Season'].d} AND Year=${selections['Period'].d}`
-
 
         let paletteName = selections['Variable'].d
         const palettes = {
