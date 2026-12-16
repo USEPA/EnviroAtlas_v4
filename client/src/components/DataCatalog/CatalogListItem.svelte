@@ -167,12 +167,18 @@
 
     #concernFilterDiv {
         padding-left: 16px;
-		display: inline-flex;
-		grid-template-columns: repeat(3, 1fr);
-		max-width: 400px;
+        box-sizing: border-box;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 5px;
+        width: 100%;
+        max-width: 400px;
     }
 
     calcite-label {
-        padding-right: 15px;
+        box-sizing: border-box;
+        padding-right: 5px;
+        text-wrap: balance;
+        overflow-wrap: anywhere;
     }
 </style>

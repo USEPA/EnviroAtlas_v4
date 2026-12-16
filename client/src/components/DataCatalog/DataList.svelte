@@ -150,6 +150,10 @@
                 return { ...subtopic, layers: lyrObj, isVisible: true, visLayerCount: visibleLayerCount };
             });
             res.sort((a, b) => a.name.localeCompare(b.name));
+            // Sort CMAQ data by id, not alphabetically, so it matches the order in Time Series
+            if (data[prop].topic === "Potential Impacts to Air/Water/Land") {
+                res.sort((a, b) => a.subTopicID - b.subTopicID);
+            }
             items[prop].subtopic = res;
         }
         // Put final results into store so UI updates all at once
