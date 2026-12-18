@@ -9,6 +9,8 @@
     export let layerID = null;
     let detailsObj = {};
     let detailsArray = [];
+    // Subtopics with only one layer to list by subtopic name instead of layer name
+    const useSubtopicName = new Set([58, 59]);
 
     async function getEALayerId() {
         if (subtopic.layers.length < 2) {
@@ -98,7 +100,7 @@
 <calcite-list-item 
     id={subtopic.layers.length > 1 ? 'not-header-subtopic' : 'not-header'}
     style={subtopic.visLayerCount > 1 ? "margin-left: 10px" : ""}
-    label={subtopic.visLayerCount > 1 ? subtopic.name : subtopic.layers.find(isLyrVisible)?.name} 
+    label={subtopic.visLayerCount > 1 || (subtopic.layers.length === 1 && useSubtopicName.has(subtopic.subTopicID)) ? subtopic.name : subtopic.layers.find(isLyrVisible)?.name}
     description={dTypeLabel} 
     on:calciteListItemSelect={e=>e.stopPropagation()}
     >
